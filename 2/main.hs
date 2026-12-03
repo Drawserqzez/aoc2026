@@ -19,8 +19,6 @@ main = do
     putStrLn (show (resultisise input 'r'))
     putStrLn (show (optimise input 'r'))
 
-    return ()
-
 optimise :: String -> Char -> Int
 optimise [] _ = 0
 optimise (x:xs) s

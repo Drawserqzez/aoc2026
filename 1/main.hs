@@ -25,8 +25,6 @@ main = do
     putStrLn (show topResult)
     putStrLn (show btmResult)
 
-    return ()
-
 resultisise :: [Int] -> Int
 resultisise [] = 0
 resultisise xs = foldl (\acc x -> acc * x) 1 xs
