@@ -3,55 +3,36 @@ import Data.List
 import Data.Maybe (isNothing)
 import GHC.Internal.Data.Maybe
 
--- ......
--- .#....
--- ....#.
--- ......
--- #.....
--- ...#..
-
 main = do
-    input <- readFile "./input.txt"
+    input <- readFile "./realinput.txt"
 
     let splitLines = split input '\n' 
 
-    let coords = makeMap splitLines 0
+    let coords = makeMap splitLines 1
 
-    let x = Coord 1 1; y = Coord 4 2;
-
-    let d = delta x y
-    let bd = shiftCounterClockwise d
-    let fd = shiftClockwise d
-
-    putStrLn $ show $ d
-    putStrLn $ show $ combine x bd
-    putStrLn $ show $ combine y fd
-
-    -- let normal        = checkSquares coords
-    -- let rotated       = checkRotations coords
-    -- let betterRotated = rotSqrs coords
-    -- putStrLn $ show betterRotated 
+    let normal        = checkSquares coords
+    let rotated       = boot coords
     --
-    -- putStrLn $ show $ normal
-    -- putStrLn $ show $ rotated 
-    -- putStrLn $ show $ uniqueCount $ betterRotated 
-    return ()
+    putStrLn $ show $ normal
+    putStrLn $ show $ rotated 
+
+boot :: [Coord] -> Int
+boot [] = 0
+boot (x:xs) =
+    (root x xs) + boot xs
 
 root :: Coord -> [Coord] -> Int
 root _ [] = 0
-root x (y:ys) =
-    let d  = delta x y
-        bd = shiftCounterClockwise d
-        fd = shiftClockwise d
-    in 0
-
-
-rotation :: [Coord] -> Int
-rotation [] = 0
-rotation coords = 0
-    -- map (\x -> ) coords
-    
-    
+root x (y:ys)
+    | lx == Nothing || ly == Nothing = root x ys
+    | any (\z -> z == fromJust lx) ys &&
+        any (\z -> z == fromJust ly) ys = 1 + root x ys
+    | otherwise = root x ys
+    where d  = delta x y
+          rd = rev d
+          fdr = shiftClockwise rd
+          lx = applyDelta x fdr
+          ly = applyDelta y fdr
 
 checkSquares :: [Coord] -> Int
 checkSquares [] = 0
@@ -69,7 +50,7 @@ isSquare f s rest =
 makeMap :: [String] -> Int -> [Coord]
 makeMap [] _ = []
 makeMap (currentLine:moreLines) y = 
-    let zipped = zip currentLine [0..] 
+    let zipped = zip currentLine [1..] 
         trees = filter (\x -> fst x == '#') zipped 
     in (map (\x -> Coord (snd x) y) trees) ++
         makeMap moreLines (y + 1)
@@ -95,25 +76,23 @@ sameY i j = getY i == getY j
 delta :: Coord -> Coord -> Coord
 delta x y = Coord (getX y - getX x) (getY y - getY x)
 
-shiftClockwise :: Coord -> Coord
+rev :: Coord -> Coord
+rev c = Coord (getY c) $ getX c
+
+shiftClockwise :: Coord -> Maybe Coord
 shiftClockwise c
-    | getX c > 0 && getY c > 0 = Coord (negate (getX c)) (getY c)
-    | getX c < 0 && getY c < 0 = Coord (negate (getX c)) (getY c)
-    | getX c < 0 && getY c > 0 = Coord (getX c) (negate (getY c))
-    | getX c > 0 && getY c < 0 = Coord (getX c) (negate (getY c))
-    | otherwise = Coord 999999999 999999999
+    | getX c > 0 && getY c > 0 = Just (Coord (negate (getX c)) (getY c))
+    | getX c < 0 && getY c < 0 = Just (Coord (negate (getX c)) (getY c))
+    | getX c < 0 && getY c > 0 = Just (Coord (getX c) (negate (getY c)))
+    | getX c > 0 && getY c < 0 = Just (Coord (getX c) (negate (getY c)))
+    | otherwise = Nothing
 
-shiftCounterClockwise :: Coord -> Coord
-shiftCounterClockwise c
-    | getX c < 0 && getY c > 0 = Coord (negate (getX c)) (getY c)
-    | getX c > 0 && getY c > 0 = Coord (getX c) (negate (getY c))
-    | getX c > 0 && getY c < 0 = Coord (negate (getX c)) (getY c)
-    | getX c < 0 && getY c < 0 = Coord (getX c) (negate (getY c))
-    | otherwise = Coord 999999999 999999999
+applyDelta :: Coord -> Maybe Coord -> Maybe Coord
+applyDelta _ Nothing = Nothing
+applyDelta c d
+    | x <= 0 || y <= 0 = Nothing
+    | otherwise = Just (Coord x y)
+    where jd = fromJust d 
+          x = (getX c + getX jd)
+          y = (getY c + getY jd)
 
-
-combine :: Coord -> Coord -> Coord
-combine i j = Coord (getX i + getX j) (getY i + getY j) 
-
-abs' :: Coord -> Coord
-abs' x = Coord (abs $ getX x) (abs $ getY x)
